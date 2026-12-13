@@ -4,7 +4,7 @@ Un petit outil web pour préparer des sprites de jeu vidéo : assembler des fram
 
 Tout se passe **dans le navigateur** : aucune image n'est envoyée sur un serveur, rien n'est installé.
 
-👉 **Utiliser l'outil en ligne :** https://bagoudesign.github.io/sprite-stacker-resizer/
+👉 **Utiliser l'outil en ligne :** https://bagoudesign.github.io/Sprite_Stacker_Resizer/
 
 ---
 
