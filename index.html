@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sprite Stacker & Resizer amélioré</title><style>
+    /* ============================================================
+       STYLES GÉNÉRAUX
+       ============================================================ */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 32px 20px;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; }
+
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; opacity: .5; margin-bottom: 24px; }
+
+    /* ---- Toggle mode ---- */
+    .mode-toggle {
+      display: flex; gap: 0;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #444;
+      width: fit-content;
+    }
+    .mode-btn {
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: rgba(255,255,255,.04);
+      color: #999;
+      transition: all .2s;
+    }
+    .mode-btn.active {
+      background: #7c6ff7;
+      color: #fff;
+    }
+
+    /* ---- Zone de dépôt ---- */
+    .dropzone {
+      border: 2px dashed #555;
+      border-radius: 12px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
+    .dropzone.active {
+      border-color: #7c6ff7;
+      background: rgba(124, 111, 247, .08);
+    }
+    .dropzone-icon { font-size: 32px; margin-bottom: 8px; }
+    .dropzone-label { font-size: 14px; }
+    .dropzone-label span { color: #7c6ff7; text-decoration: underline; }
+    .dropzone-hint { font-size: 12px; opacity: .4; margin-top: 4px; }
+
+    /* ---- Paramètres de dimension ---- */
+    .settings {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: end;
+      margin: 20px 0;
+      padding: 16px;
+      background: rgba(255,255,255,.04);
+      border-radius: 10px;
+      border: 1px solid #333;
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      opacity: .5;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+    .field input, .field select {
+      background: #2a2a3e;
+      border: 1px solid #444;
+      border-radius: 6px;
+      color: #e0e0e0;
+      padding: 8px 10px;
+      font-size: 14px;
+      width: 120px;
+    }
+    .field select { width: 140px; cursor: pointer; }
+
+    /* ---- Vignettes ---- */
+    .thumbs-bar {
+      display: flex; gap: 6px;
+      overflow-x: auto;
+      padding: 8px 0;
+      flex-wrap: wrap;
+    }
+    .thumb {
+      flex: 0 0 auto;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 6px;
+      position: relative;
+      cursor: grab;
+      background: rgba(255,255,255,.03);
+      text-align: center;
+      transition: border-color .15s;
+    }
+    .thumb.dragging { border-color: #7c6ff7; opacity: .6; }
+    .thumb img {
+      display: block;
+      max-height: 80px;
+      max-width: 100px;
+      image-rendering: pixelated;
+      margin: 0 auto;
+    }
+    .thumb-name {
+      font-size: 10px;
+      opacity: .6;
+      font-weight: 600;
+      margin-top: 4px;
+      max-width: 100px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .thumb-info {
+      font-size: 10px;
+      opacity: .4;
+      margin-top: 4px;
+      max-width: 100px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .thumb-remove {
+      position: absolute; top: 2px; right: 2px;
+      background: rgba(0,0,0,.7); color: #fff;
+      border: none; border-radius: 50%;
+      width: 20px; height: 20px;
+      font-size: 12px; cursor: pointer;
+      line-height: 20px;
+    }
+
+    /* ---- Info bar ---- */
+    .info-bar {
+      display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px; opacity: .5;
+    }
+
+    /* ---- Boutons ---- */
+    .btn {
+      border: none; border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer; color: #fff;
+    }
+    .btn-primary { background: #7c6ff7; }
+    .btn-success { background: #4caf50; }
+    .btn-danger  { background: #555; }
+    .btn-primary:hover { background: #6a5de0; }
+    .btn-success:hover { background: #43a047; }
+    .btn-danger:hover  { background: #666; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* ---- Aperçu ---- */
+    .preview-label { font-size: 12px; opacity: .4; margin: 16px 0 6px; }
+    .preview-box {
+      overflow-x: auto;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 8px;
+      background: repeating-conic-gradient(
+        rgba(128,128,128,.15) 0% 25%, transparent 0% 50%
+      ) 0 0 / 16px 16px;
+    }
+    .preview-box img {
+      display: block;
+      image-rendering: pixelated;
+      max-height: 260px;
+    }
+
+    /* ---- Résultat final (spritesheet) ---- */
+    .result {
+      margin-top: 24px;
+      padding: 20px;
+      border: 2px solid #7c6ff7;
+      border-radius: 12px;
+      background: rgba(124,111,247,.06);
+    }
+    .result h2 { font-size: 16px; margin-bottom: 4px; }
+    .result p  { font-size: 12px; opacity: .5; margin-bottom: 12px; }
+    .result img {
+      display: block;
+      image-rendering: pixelated;
+      max-width: 100%;
+    }
+    .result .btn { margin-top: 12px; }
+
+    /* ---- Encadré : nom de la spritesheet ---- */
+    .name-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1px solid #7c6ff7;
+      border-radius: 8px;
+      background: rgba(124,111,247,.10);
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: end;
+    }
+    .name-box .field { flex: 1 1 220px; }
+    .name-box .field input { width: 100%; }
+    .name-box .name-ext { font-size: 13px; opacity: .6; padding-bottom: 9px; }
+    .name-box .btn { margin-top: 0; }
+
+    /* ---- Résultat batch (redimensionnement) ---- */
+    .batch-result {
+      margin-top: 24px;
+      padding: 20px;
+      border: 2px solid #4caf50;
+      border-radius: 12px;
+      background: rgba(76,175,80,.06);
+    }
+    .batch-result h2 { font-size: 16px; margin-bottom: 4px; }
+    .batch-result > p { font-size: 12px; opacity: .5; margin-bottom: 16px; }
+    .batch-grid {
+      display: flex; flex-wrap: wrap; gap: 10px;
+    }
+    .batch-item {
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      background: rgba(255,255,255,.03);
+    }
+    .batch-item img {
+      display: block;
+      max-height: 100px;
+      max-width: 120px;
+      image-rendering: pixelated;
+      margin: 0 auto 6px;
+    }
+    .batch-item .batch-name {
+      font-size: 10px;
+      opacity: .6;
+      font-weight: 600;
+      margin-bottom: 2px;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .batch-item .batch-size {
+      font-size: 10px;
+      opacity: .4;
+      margin-bottom: 6px;
+    }
+    .batch-item .btn { padding: 4px 10px; font-size: 11px; }
+
+    .hidden { display: none; }
+  </style><style>
+.hidden{display:none!important}.settings{align-items:flex-end}.field label{opacity:.85;font-size:12px}.field input,.field select{width:150px;max-width:100%}.field input:focus-visible,.field select:focus-visible,button:focus-visible,.dropzone:focus-visible{outline:2px solid #bdb6ff;outline-offset:3px}.error{color:#ffb7b7;margin:12px 0;white-space:pre-line}.notice{color:#b9e7bf;margin:10px 0}.thumb{min-width:120px}.thumb-actions{display:flex;justify-content:center;gap:4px;margin-top:5px}.thumb-actions button{background:#343451;color:white;border:1px solid #666;border-radius:4px;padding:3px 8px;cursor:pointer}.preview-box{max-height:360px;overflow:auto}.preview-box img{max-width:none}.preview-box .frame-preview{max-height:180px}.animation-stage{min-height:170px;display:grid;place-items:center;border:1px solid #555;border-radius:8px;background:repeating-conic-gradient(#303044 0% 25%,#222236 0% 50%) 0 0/20px 20px}.animation-stage canvas{max-width:100%;max-height:280px;image-rendering:pixelated}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}.section-title{font-size:15px;margin:18px 0 8px}.muted{font-size:12px;color:#b7b7c6}.btn:disabled{opacity:.5;cursor:not-allowed}.batch-item{max-width:165px}.batch-item img{object-fit:contain}.dropzone{user-select:none}@media(max-width:600px){body{padding:16px 10px}.settings{gap:10px}.field{flex:1 1 135px}.field input,.field select{width:100%}.mode-toggle{width:100%}.mode-btn{flex:1;padding:10px 8px}.info-bar{opacity:1}}
+</style></head><body><div class="container" id="app">
+<h1>🎮 Sprite Stacker & Resizer</h1><p class="subtitle">Assemble tes frames, teste ton animation et redimensionne tes images localement.</p>
+<div class="mode-toggle" role="group" aria-label="Mode de travail"><button type="button" class="mode-btn active" id="modeStack" aria-pressed="true">🧩 Spritesheet</button><button type="button" class="mode-btn" id="modeResize" aria-pressed="false">📐 Redimensionner</button></div>
+<div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Ajouter des images"><div class="dropzone-icon">📂</div><div class="dropzone-label">Glisser-déposer ou <span>parcourir</span></div><div class="dropzone-hint">PNG · JPG · WebP · BMP, selon le navigateur</div><input type="file" id="fileInput" multiple accept="image/png,image/jpeg,image/webp,image/bmp" hidden></div>
+<p id="message" class="error hidden" role="alert"></p>
+<div class="settings hidden" id="settings">
+<div class="field stack-only"><label for="sizeMode">Mode de dimension</label><select id="sizeMode"><option value="auto">Auto (origine)</option><option value="per-frame">Par frame (px)</option><option value="total">Taille totale (px)</option></select></div>
+<div class="field stack-only"><label for="orientation">Disposition</label><select id="orientation"><option value="horizontal">Horizontale →</option><option value="vertical">Verticale ↓</option><option value="grid">Grille ▦</option></select></div>
+<div class="field stack-only hidden" id="columnsField"><label for="columns">Colonnes</label><input type="number" id="columns" min="1" max="1000" step="1" value="4"></div>
+<div class="field stack-size hidden" id="frameWField"><label for="frameW">Largeur / frame</label><input type="number" id="frameW" min="1" step="1" value="192"></div>
+<div class="field stack-size hidden" id="frameHField"><label for="frameH">Hauteur / frame</label><input type="number" id="frameH" min="1" step="1" value="192"></div>
+<div class="field stack-total hidden" id="totalWField"><label for="totalW">Largeur totale</label><input type="number" id="totalW" min="1" step="1" value="1536"></div>
+<div class="field stack-total hidden" id="totalHField"><label for="totalH">Hauteur totale</label><input type="number" id="totalH" min="1" step="1" value="192"></div>
+<div class="field resize-only hidden"><label for="resizeW">Nouvelle largeur</label><input type="number" id="resizeW" min="1" step="1" value="192"></div>
+<div class="field resize-only hidden"><label for="resizeH">Nouvelle hauteur</label><input type="number" id="resizeH" min="1" step="1" value="192"></div>
+<div class="field"><label for="fitMode">Adaptation de l'image</label><select id="fitMode"><option value="stretch">Étirer</option><option value="contain">Proportions + transparence</option><option value="cover">Recadrer pour remplir</option></select></div>
+<div class="field"><label for="filter">Interpolation</label><select id="filter"><option value="nearest">Pixels nets (nearest)</option><option value="smooth">Lissage (bilinear)</option></select></div>
+</div>
+<div id="imagesSection" class="hidden"><div class="info-bar"><span id="infoText"></span><div class="btn-group"><button type="button" class="btn btn-danger" id="btnClear">Tout effacer</button><button type="button" class="btn btn-primary" id="btnGenerate">🖼 Générer la spritesheet</button></div></div><div class="thumbs-bar" id="thumbsBar" aria-label="Images dans l'ordre des frames"></div><p class="muted">Glisse les vignettes pour changer l'ordre, ou utilise les flèches.</p>
+<div id="animationSection"><h2 class="section-title">▶ Prévisualisation animée</h2><div class="row"><div class="field"><label for="fps">Images par seconde (FPS)</label><input type="number" id="fps" value="8" min="1" max="60" step="1"></div><button type="button" class="btn btn-primary" id="play">▶ Lire</button><button type="button" class="btn btn-danger" id="stop">■ Arrêter</button><span id="frameCounter" aria-live="polite"></span></div><div class="animation-stage"><canvas id="animationCanvas" width="192" height="192" aria-label="Prévisualisation de l'animation"></canvas></div></div>
+<h2 class="section-title" id="previewLabel">Aperçu de l'assemblage</h2><div class="preview-box" id="previewBox"></div></div>
+<div class="result hidden" id="resultSection"><h2>✅ Spritesheet générée</h2><p id="resultInfo"></p><div class="preview-box"><img id="resultImg" alt="Spritesheet générée"></div><div class="name-box"><div class="field"><label for="spriteName">Nom de la spritesheet</label><input id="spriteName" type="text" maxlength="80" value="spritesheet" autocomplete="off"></div><span class="name-ext">.png</span><button type="button" class="btn btn-primary" id="btnDownload">⬇ Télécharger PNG</button></div></div>
+<div class="batch-result hidden" id="batchSection"><h2>✅ Images redimensionnées</h2><p id="batchInfo"></p><button type="button" class="btn btn-success" id="btnDownloadAll">⬇ Tout télécharger individuellement</button><div class="batch-grid" id="batchGrid"></div></div>
+</div><script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), ids=['sizeMode','orientation','columns','frameW','frameH','totalW','totalH','resizeW','resizeH','fitMode','filter','fps'];
+let images=[],mode='stack',generated=null,batch=[],dragIdx=null,timer=null,frameIndex=0,busy=false;
+const MAX_SIDE=16384,MAX_PIXELS=67108864,MAX_FILES=500;
+const msg=(text='')=>{ $('message').textContent=text;$('message').classList.toggle('hidden',!text); };
+const int=(id,min=1,max=MAX_SIDE)=>{const n=Number($(id).value);if(!Number.isSafeInteger(n)||n<min||n>max)throw Error(`« ${$(id).previousElementSibling?.textContent||id} » : saisir un entier de ${min} à ${max}.`);return n;};
+function checkSize(w,h){if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w>MAX_SIDE||h>MAX_SIDE||w*h>MAX_PIXELS)throw Error(`Dimensions ${w}×${h} trop grandes. Limite de sécurité : ${MAX_SIDE} px par côté et ${MAX_PIXELS.toLocaleString('fr-FR')} pixels au total.`);}
+function release(item){if(item?.url)URL.revokeObjectURL(item.url);}
+function clearResult(){if(generated){URL.revokeObjectURL(generated.url);generated=null;}for(const r of batch)URL.revokeObjectURL(r.url);batch=[];$('resultSection').classList.add('hidden');$('batchSection').classList.add('hidden');$('resultImg').removeAttribute('src');$('batchGrid').replaceChildren();}
+function stop(){if(timer!==null)clearInterval(timer);timer=null;$('play').textContent='▶ Lire';}
+function visibility(){const has=images.length>0;$('settings').classList.toggle('hidden',!has);$('imagesSection').classList.toggle('hidden',!has);document.querySelectorAll('.stack-only').forEach(e=>e.classList.toggle('hidden',mode!=='stack'));document.querySelectorAll('.resize-only').forEach(e=>e.classList.toggle('hidden',mode!=='resize'));const s=$('sizeMode').value;document.querySelectorAll('.stack-size').forEach(e=>e.classList.toggle('hidden',mode!=='stack'||s!=='per-frame'));document.querySelectorAll('.stack-total').forEach(e=>e.classList.toggle('hidden',mode!=='stack'||s!=='total'));$('columnsField').classList.toggle('hidden',mode!=='stack'||$('orientation').value!=='grid');$('animationSection').classList.toggle('hidden',mode!=='stack');$('previewLabel').classList.toggle('hidden',mode!=='stack');$('previewBox').classList.toggle('hidden',mode!=='stack');$('btnGenerate').textContent=mode==='stack'?'🖼 Générer la spritesheet':'📐 Redimensionner tout';$('modeStack').classList.toggle('active',mode==='stack');$('modeResize').classList.toggle('active',mode==='resize');$('modeStack').setAttribute('aria-pressed',String(mode==='stack'));$('modeResize').setAttribute('aria-pressed',String(mode==='resize'));}
+function reorder(a,b){if(a===b||b<0||b>=images.length)return;const [v]=images.splice(a,1);images.splice(b,0,v);changed();}
+function render(){visibility();$('infoText').textContent=`${images.length} image${images.length>1?'s':''}`;const bar=$('thumbsBar');bar.replaceChildren();images.forEach((item,i)=>{const d=document.createElement('div');d.className='thumb';d.draggable=true;d.addEventListener('dragstart',e=>{dragIdx=i;e.dataTransfer.effectAllowed='move';d.classList.add('dragging');});d.addEventListener('dragend',()=>{dragIdx=null;d.classList.remove('dragging');});d.addEventListener('dragover',e=>e.preventDefault());d.addEventListener('drop',e=>{e.preventDefault();if(dragIdx!==null)reorder(dragIdx,i);});const im=document.createElement('img');im.src=item.url;im.alt=item.name;const name=document.createElement('div');name.className='thumb-name';name.textContent=item.name;name.title=item.name;const info=document.createElement('div');info.className='thumb-info';info.textContent=`${item.w}×${item.h}`;const actions=document.createElement('div');actions.className='thumb-actions';for(const [symbol,title,action,disabled] of [['←','Déplacer à gauche',()=>reorder(i,i-1),i===0],['→','Déplacer à droite',()=>reorder(i,i+1),i===images.length-1],['×','Supprimer',()=>{release(images[i]);images.splice(i,1);changed();},false]]){const b=document.createElement('button');b.type='button';b.textContent=symbol;b.title=title;b.setAttribute('aria-label',`${title} : ${item.name}`);b.disabled=disabled;b.addEventListener('click',action);actions.append(b);}d.append(im,name,info,actions);bar.append(d);});renderPreview();drawFrame();}
+function renderPreview(){const box=$('previewBox');box.replaceChildren();box.style.display='flex';const orient=$('orientation').value;box.style.flexDirection=orient==='vertical'?'column':'row';box.style.flexWrap=orient==='grid'?'wrap':'nowrap';if(mode!=='stack')return;for(const item of images){const im=document.createElement('img');im.src=item.url;im.alt=item.name;im.className='frame-preview';im.style.objectFit='contain';im.style.width='auto';im.style.height='auto';box.append(im);}}
+function changed(){stop();clearResult();msg();frameIndex=Math.min(frameIndex,Math.max(0,images.length-1));render();}
+async function loadOne(file){const url=URL.createObjectURL(file);try{const image=new Image();image.src=url;await image.decode();if(!image.naturalWidth||!image.naturalHeight)throw Error('Dimensions invalides');return {name:file.name,url,img:image,w:image.naturalWidth,h:image.naturalHeight};}catch(e){URL.revokeObjectURL(url);throw Error(`${file.name} : image illisible ou format non pris en charge`);}}
+async function addFiles(files){if(busy)return;const all=Array.from(files);const valid=all.filter(f=>f.type.startsWith('image/')||/\.(png|jpe?g|webp|bmp)$/i.test(f.name));if(!valid.length){msg('Aucune image compatible sélectionnée.');return;}if(images.length+valid.length>MAX_FILES){msg(`Maximum ${MAX_FILES} images par session.`);return;}busy=true;$('btnGenerate').disabled=true;try{const settled=await Promise.allSettled(valid.map(loadOne));const failures=[];for(const r of settled){if(r.status==='fulfilled')images.push(r.value);else failures.push(r.reason.message);}changed();if(failures.length)msg(`${failures.length} image(s) ignorée(s) :\n${failures.slice(0,5).join('\n')}`);}finally{busy=false;$('btnGenerate').disabled=false;}}
+function layout(){const n=images.length,orient=$('orientation').value;const cols=orient==='horizontal'?n:orient==='vertical'?1:Math.min(n,int('columns',1,1000));const rows=Math.ceil(n/cols);const s=$('sizeMode').value;let fw,fh,w,h;if(s==='auto'){fw=Math.max(...images.map(i=>i.w));fh=Math.max(...images.map(i=>i.h));w=fw*cols;h=fh*rows;}else if(s==='per-frame'){fw=int('frameW');fh=int('frameH');w=fw*cols;h=fh*rows;}else{w=int('totalW');h=int('totalH');if(w%cols||h%rows)throw Error(`La taille totale doit être divisible par ${cols} colonne(s) et ${rows} ligne(s), pour obtenir des frames entières.`);fw=w/cols;fh=h/rows;}checkSize(w,h);return {w,h,fw,fh,cols,rows};}
+function target(){const w=int('resizeW'),h=int('resizeH');checkSize(w,h);return {w,h};}
+function drawImage(ctx,item,x,y,w,h){ctx.imageSmoothingEnabled=$('filter').value==='smooth';const fit=$('fitMode').value;let dx=x,dy=y,dw=w,dh=h;if(fit!=='stretch'){const scale=fit==='contain'?Math.min(w/item.w,h/item.h):Math.max(w/item.w,h/item.h);dw=item.w*scale;dh=item.h*scale;dx=x+(w-dw)/2;dy=y+(h-dh)/2;}ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(item.img,dx,dy,dw,dh);ctx.restore();}
+function canvasFor(w,h){checkSize(w,h);const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function blobOf(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Échec de la création du PNG.')),'image/png'));}
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+function safeName(name){return (name.trim().replace(/\.png$/i,'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_')||'spritesheet')+'.png';}
+function renamed(name){return name.replace(/\.[^.]+$/,'')+'_resized.png';}
+async function generate(){if(busy||!images.length)return;busy=true;$('btnGenerate').disabled=true;msg();clearResult();try{if(mode==='stack'){const l=layout(),c=canvasFor(l.w,l.h),ctx=c.getContext('2d');images.forEach((item,i)=>drawImage(ctx,item,(i%l.cols)*l.fw,Math.floor(i/l.cols)*l.fh,l.fw,l.fh));const blob=await blobOf(c),url=URL.createObjectURL(blob);generated={blob,url};$('resultImg').src=url;$('resultInfo').textContent=`${l.w}×${l.h} px · ${images.length} frames · ${l.cols} colonne(s) × ${l.rows} ligne(s) · ${l.fw}×${l.fh} px/frame`;$('resultSection').classList.remove('hidden');}else{const {w,h}=target(),grid=$('batchGrid');for(const item of images){const c=canvasFor(w,h);drawImage(c.getContext('2d'),item,0,0,w,h);const blob=await blobOf(c),url=URL.createObjectURL(blob),name=renamed(item.name);batch.push({blob,url,name});const card=document.createElement('div');card.className='batch-item';const im=document.createElement('img');im.src=url;im.alt=item.name;const text=document.createElement('div');text.className='batch-name';text.textContent=item.name;const detail=document.createElement('div');detail.className='batch-size';detail.textContent=`${item.w}×${item.h} → ${w}×${h}`;const btn=document.createElement('button');btn.type='button';btn.className='btn btn-primary';btn.textContent='⬇ PNG';btn.addEventListener('click',()=>download(blob,name));card.append(im,text,detail,btn);grid.append(card);}$('batchInfo').textContent=`${batch.length} image(s) · ${w}×${h} px`;$('batchSection').classList.remove('hidden');}}catch(e){clearResult();msg(e.message||'Une erreur est survenue pendant la génération.');}finally{busy=false;$('btnGenerate').disabled=false;}}
+function drawFrame(){const c=$('animationCanvas'),ctx=c.getContext('2d');if(!images.length){ctx.clearRect(0,0,c.width,c.height);$('frameCounter').textContent='';return;}const item=images[frameIndex%images.length];let w=item.w,h=item.h;try{if($('sizeMode').value==='per-frame'&&mode==='stack'){w=int('frameW');h=int('frameH');}else if($('sizeMode').value==='total'&&mode==='stack'){const l=layout();w=l.fw;h=l.fh;}checkSize(w,h);}catch{w=item.w;h=item.h;}const scale=Math.min(1,1024/Math.max(w,h));c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));drawImage(ctx,item,0,0,c.width,c.height);$('frameCounter').textContent=`Frame ${frameIndex+1}/${images.length}`;}
+$('play').addEventListener('click',()=>{if(timer!==null){stop();return;}try{const fps=int('fps',1,60);if(!images.length)return;frameIndex=0;drawFrame();timer=setInterval(()=>{frameIndex=(frameIndex+1)%images.length;drawFrame();},1000/fps);$('play').textContent='⏸ Pause';msg();}catch(e){msg(e.message);}});
+$('stop').addEventListener('click',()=>{stop();frameIndex=0;drawFrame();});
+$('modeStack').addEventListener('click',()=>{mode='stack';changed();});$('modeResize').addEventListener('click',()=>{mode='resize';changed();});
+for(const id of ids){$(id).addEventListener('change',()=>{changed();});}
+$('dropzone').addEventListener('click',()=>$('fileInput').click());$('dropzone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('fileInput').click();}});$('fileInput').addEventListener('change',e=>{addFiles(e.target.files);e.target.value='';});
+$('dropzone').addEventListener('dragover',e=>{e.preventDefault();$('dropzone').classList.add('active');});$('dropzone').addEventListener('dragleave',()=>$('dropzone').classList.remove('active'));$('dropzone').addEventListener('drop',e=>{e.preventDefault();$('dropzone').classList.remove('active');addFiles(e.dataTransfer.files);});
+$('btnClear').addEventListener('click',()=>{images.forEach(release);images=[];changed();});$('btnGenerate').addEventListener('click',generate);$('btnDownload').addEventListener('click',()=>{if(generated)download(generated.blob,safeName($('spriteName').value));});$('spriteName').addEventListener('keydown',e=>{if(e.key==='Enter'&&generated)download(generated.blob,safeName($('spriteName').value));});
+$('btnDownloadAll').addEventListener('click',()=>{batch.forEach((r,i)=>setTimeout(()=>download(r.blob,r.name),i*350));msg('Selon ton navigateur, plusieurs téléchargements peuvent nécessiter une autorisation.');});
+window.addEventListener('beforeunload',()=>{stop();images.forEach(release);clearResult();});render();
+})();
+</script></body></html>
